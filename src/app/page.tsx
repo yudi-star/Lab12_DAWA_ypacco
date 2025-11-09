@@ -97,7 +97,7 @@ export default function Dashboard() {
           <h1 className="text-3xl font-bold text-gray-800">Dashboard de Autores</h1>
           <Link
             href="/books"
-            className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition"
+            className="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-lg transition"
           >
             Ver Todos los Libros
           </Link>

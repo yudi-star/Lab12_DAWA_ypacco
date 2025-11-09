@@ -56,6 +56,18 @@ export default function BooksPage() {
     authorId: '',
   })
 
+  // Estados para editar libro
+  const [editingBook, setEditingBook] = useState<Book | null>(null)
+  const [editData, setEditData] = useState({
+    title: '',
+    description: '',
+    isbn: '',
+    publishedYear: '',
+    genre: '',
+    pages: '',
+  })
+
+
   // Lista de géneros disponibles
   const genres = ['Novela', 'Cuento', 'Ensayo', 'Poesía', 'Teatro', 'Biografía', 'Ciencia Ficción', 'Fantasía', 'Terror', 'Romance']
 
@@ -137,6 +149,38 @@ export default function BooksPage() {
     }
   }
 
+  // Iniciar edición
+  const startEdit = (book: Book) => {
+    setEditingBook(book)
+    setEditData({
+      title: book.title,
+      description: book.description || '',
+      isbn: book.isbn || '',
+      publishedYear: book.publishedYear?.toString() || '',
+      genre: book.genre || '',
+      pages: book.pages?.toString() || '',
+    })
+  }
+
+  // Guardar edición
+  const handleEdit = async () => {
+    if (!editingBook) return
+    
+    try {
+      await axios.put(`/api/books/${editingBook.id}`, {
+        ...editData,
+        publishedYear: editData.publishedYear ? parseInt(editData.publishedYear) : null,
+        pages: editData.pages ? parseInt(editData.pages) : null,
+      })
+      setEditingBook(null)
+      fetchBooks()
+      alert('Libro actualizado')
+    } catch (error) {
+      console.error('Error al actualizar libro:', error)
+      alert('Error al actualizar libro')
+    }
+  }
+
   // Cargar datos iniciales
   useEffect(() => {
     fetchAuthors()
@@ -154,7 +198,7 @@ export default function BooksPage() {
           <h1 className="text-3xl font-bold text-gray-800">Búsqueda de Libros</h1>
           <button
             onClick={() => setShowCreateForm(!showCreateForm)}
-            className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition"
+            className="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-lg transition"
           >
             {showCreateForm ? 'Cancelar' : '+ Nuevo Libro'}
           </button>
@@ -227,7 +271,7 @@ export default function BooksPage() {
             </div>
             <button
               onClick={handleCreateBook}
-              className="mt-4 bg-pink-600 hover:bg-pink-700 text-white px-6 py-2 rounded-lg transition"
+              className="mt-4 bg-pink-500 hover:bg-pink-700 text-white px-6 py-2 rounded-lg transition"
             >
               Crear Libro
             </button>
@@ -237,7 +281,7 @@ export default function BooksPage() {
         {/* Filtros de búsqueda */}
         <div className="bg-white p-6 rounded-lg shadow-md mb-6">
           <h2 className="text-xl font-semibold mb-4">Filtros de Búsqueda</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div  className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
             <input
               type="text"
               placeholder="Buscar por título..."
@@ -264,7 +308,7 @@ export default function BooksPage() {
                 setGenre(e.target.value)
                 setPage(1)
               }}
-              className="border border-gray-300 rounded px-3 py-2"
+              className="border border-gray-300 rounded px-3 py-2 "
             >
               <option value="">Todos los géneros</option>
               {genres.map(g => (
@@ -273,7 +317,7 @@ export default function BooksPage() {
                 </option>
               ))}
             </select>
-            <div className="flex gap-2">
+            <div className="col-span-1 md:col-span-2 lg:col-span-1 flex gap-2">
               <select
                 value={sortBy}
                 onChange={e => setSortBy(e.target.value as any)}
@@ -286,7 +330,7 @@ export default function BooksPage() {
               <select
                 value={order}
                 onChange={e => setOrder(e.target.value as any)}
-                className="border border-gray-300 rounded px-3 py-2"
+                className="border border-gray-300 rounded px-3 py-2 w-36"
               >
                 <option value="desc">Descendente</option>
                 <option value="asc">Ascendente</option>
@@ -294,6 +338,78 @@ export default function BooksPage() {
             </div>
           </div>
         </div>
+
+        {/* Modal de editar libro */}
+        {editingBook && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-lg p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+              <h2 className="text-2xl font-semibold mb-4">Editar Libro</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <input
+                  type="text"
+                  placeholder="Título *"
+                  value={editData.title}
+                  onChange={e => setEditData({ ...editData, title: e.target.value })}
+                  className="border border-gray-300 rounded px-3 py-2"
+                />
+                <input
+                  type="text"
+                  placeholder="ISBN"
+                  value={editData.isbn}
+                  onChange={e => setEditData({ ...editData, isbn: e.target.value })}
+                  className="border border-gray-300 rounded px-3 py-2"
+                />
+                <input
+                  type="number"
+                  placeholder="Año de publicación"
+                  value={editData.publishedYear}
+                  onChange={e => setEditData({ ...editData, publishedYear: e.target.value })}
+                  className="border border-gray-300 rounded px-3 py-2"
+                />
+                <input
+                  type="number"
+                  placeholder="Páginas"
+                  value={editData.pages}
+                  onChange={e => setEditData({ ...editData, pages: e.target.value })}
+                  className="border border-gray-300 rounded px-3 py-2"
+                />
+                <select
+                  value={editData.genre}
+                  onChange={e => setEditData({ ...editData, genre: e.target.value })}
+                  className="border border-gray-300 rounded px-3 py-2"
+                >
+                  <option value="">Seleccionar Género</option>
+                  {genres.map(g => (
+                    <option key={g} value={g}>
+                      {g}
+                    </option>
+                  ))}
+                </select>
+                <textarea
+                  placeholder="Descripción"
+                  value={editData.description}
+                  onChange={e => setEditData({ ...editData, description: e.target.value })}
+                  className="border border-gray-300 rounded px-3 py-2 md:col-span-2"
+                  rows={3}
+                />
+              </div>
+              <div className="flex gap-3 mt-6">
+                <button
+                  onClick={handleEdit}
+                  className="flex-1 bg-pink-500 hover:bg-pink-700 text-white px-6 py-2 rounded-lg transition"
+                >
+                  Guardar Cambios
+                </button>
+                <button
+                  onClick={() => setEditingBook(null)}
+                  className="flex-1 bg-gray-500 hover:bg-gray-600 text-white px-6 py-2 rounded-lg transition"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Resultados */}
         {loading ? (
@@ -330,6 +446,12 @@ export default function BooksPage() {
                     <p className="text-sm text-gray-600 mb-4 line-clamp-3">{book.description}</p>
                   )}
                   <div className="flex gap-2">
+                    <button
+                      onClick={() => startEdit(book)}
+                      className="flex-1 bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-2 rounded transition text-sm"
+                    >
+                      Editar
+                    </button>
                     <button
                       onClick={() => handleDelete(book.id)}
                       className="flex-1 bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded transition text-sm"
